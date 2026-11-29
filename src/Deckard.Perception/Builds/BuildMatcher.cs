@@ -100,17 +100,32 @@ public static class BuildMatcher
         return best is { Set: not null } ? best with { SetNote = SetNote(name, variant, catalog) } : best;
     }
 
-    /// <summary>The read set charm's set (from the season data, by its name) against the sets the build's talisman uses.</summary>
+    /// <summary>
+    /// The read set charm's set (from the season data, by its name) against the sets the build's talisman uses, with the
+    /// planned seal's discount on the pieces each set needs.
+    /// </summary>
     private static string SetNote(string? name, BuildVariant variant, AffixCatalog catalog)
     {
-        var sets = variant.Items.Values.Select(p => catalog.Items.GetValueOrDefault(p.ItemKey)?.Set).OfType<string>()
-            .GroupBy(s => s).Select(g => $"{g.Key} ({g.Count()} piece{(g.Count() == 1 ? "" : "s")})").ToList();
-        var own = catalog.Items.Values.FirstOrDefault(i => i.Set is not null && string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))?.Set;
-        var uses = string.Join(", ", sets);
+        var planned = variant.Items.Values.Select(p => catalog.Items.GetValueOrDefault(p.ItemKey)).OfType<ItemInfo>().ToList();
+        var uses = string.Join(", ", planned.Where(i => i.Set is not null).GroupBy(i => i.Set)
+            .Select(g => $"{g.Key} ({g.Count()} planned)"));
+        if (planned.FirstOrDefault(i => i.SetDiscount > 0) is { } seal)
+            uses += $"; {seal.Name} lowers the pieces each set needs by {seal.SetDiscount}";
+        var own = catalog.Items.Values.FirstOrDefault(i => i.Set is not null && SameName(i.Name, name))?.Set;
+        var pieces = planned.Where(i => i.Set == own).Select(i => i.Name).Distinct().ToList();
         return own is null ? $"This build uses {uses}."
-            : sets.Any(s => s.StartsWith(own + " (", StringComparison.Ordinal)) ? $"{own} is one of the build's sets: it uses {uses}."
+            : pieces.Any(p => SameName(p, name)) ? $"{own} is one of the build's sets: it uses {uses}."
+            : pieces.Count > 0 ? $"{own} is the build's set, but it plans {string.Join(", ", pieces)}, not this piece. It uses {uses}."
             : $"{own} isn't a set this build uses; it uses {uses}.";
     }
+
+    /// <summary>
+    /// Names compared as the game's stylised capitals read: ignoring case, spaces and accents ("Ph Oba", "Berú").
+    /// </summary>
+    private static bool SameName(string? a, string? b) => a is not null && b is not null && Fold(a) == Fold(b);
+
+    private static string Fold(string s) => string.Concat(s.Normalize(System.Text.NormalizationForm.FormD)
+        .Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant));
 
     /// <summary>The game's weapon slots: 6 off-hand, 7 main hand, 8-12 the other weapons (see <see cref="PlannedItem"/>).</summary>
     private const int FirstWeaponSlot = 6, LastWeaponSlot = 12;
@@ -135,7 +150,7 @@ public static class BuildMatcher
         // Uniques, runewords and set charms are told by their name; a set charm's affixes come from pools our data lacks.
         if (info.Set is not null || planned.ItemKey.Contains("_Unique_", StringComparison.Ordinal) || planned.ItemKey.StartsWith("Runeword_", StringComparison.Ordinal))
         {
-            var same = string.Equals(name, plannedName, StringComparison.OrdinalIgnoreCase);
+            var same = SameName(name, plannedName);
             return new ItemComparison(planned, plannedName, same ? 0.5 + 0.5 * affixRatio : 0, found, missing, null, same) { Set = info.Set };
         }
 

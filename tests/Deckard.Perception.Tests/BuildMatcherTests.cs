@@ -101,22 +101,30 @@ public class BuildMatcherTests
               "items": {
                 "Charm_Set_A_01": { "name": "Phoba's Eye", "type": "Charm", "set": "Phoba of the Nameless" },
                 "Charm_Set_A_02": { "name": "Phoba's Hand", "type": "Charm", "set": "Phoba of the Nameless" },
-                "Charm_Set_B_01": { "name": "Linta of Abaddon's Flesh", "type": "Charm", "set": "Abaddon's Flesh" }
+                "Charm_Set_A_03": { "name": "Berú's Heart", "type": "Charm", "set": "Phoba of the Nameless" },
+                "Charm_Set_B_01": { "name": "Linta of Abaddon's Flesh", "type": "Charm", "set": "Abaddon's Flesh" },
+                "Seal_01": { "name": "Seal of the Diamond Mind", "type": "Seal", "setDiscount": 1 }
               }
             }
             """)));
-        var plan = Plan(new PlannedItem(21, "Charm_Set_A_01", [], [], []), new PlannedItem(22, "Charm_Set_A_02", [], [], []));
+        var plan = Plan(new PlannedItem(20, "Seal_01", [], [], []),
+            new PlannedItem(21, "Charm_Set_A_01", [], [], []), new PlannedItem(22, "Charm_Set_A_02", [], [], []));
+        const string uses = "Phoba of the Nameless (2 planned); Seal of the Diamond Mind lowers the pieces each set needs by 1";
 
-        // The build's own charm, read with the game's capitals: compared against itself, kept.
-        var own = BuildMatcher.CompareListed("Charm", "PHOBA'S HAND", null, [], plan, catalog);
+        // The build's own charm, read with the game's stylised capitals split apart: compared against itself, kept.
+        var own = BuildMatcher.CompareListed("Charm", "PH OBA'S HAND", null, [], plan, catalog);
         Assert.Equal(22, own?.Planned.Slot);
         Assert.Equal(ItemVerdict.Keep, own?.Verdict?.Verdict);
 
         // Another set's charm: says which set it is and which the build uses.
         var other = BuildMatcher.CompareListed("Charm", "Linta Of Abaddon's Flesh", null, [], plan, catalog);
         Assert.False(other?.SameUnique);
-        Assert.Equal("Abaddon's Flesh isn't a set this build uses; it uses Phoba of the Nameless (2 pieces).", other?.SetNote);
+        Assert.Equal($"Abaddon's Flesh isn't a set this build uses; it uses {uses}.", other?.SetNote);
         Assert.Equal(ItemVerdict.Salvage, other?.Verdict?.Verdict);
+
+        // A piece of the build's set that the build doesn't plan, its accent read or not.
+        Assert.Equal($"Phoba of the Nameless is the build's set, but it plans Phoba's Eye, Phoba's Hand, not this piece. It uses {uses}.",
+            BuildMatcher.CompareListed("Charm", "Beru's Heart", null, [], plan, catalog)?.SetNote);
     }
 
     [Fact]

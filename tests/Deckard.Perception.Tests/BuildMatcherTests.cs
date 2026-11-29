@@ -97,7 +97,10 @@ public class BuildMatcherTests
     {
         var catalog = Deckard.Core.Items.AffixCatalog.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
             {
-              "schemaVersion": 8, "game": "d4", "season": 15, "gameBuild": "3.2.1.73552", "locale": "enus", "classes": [], "entries": [],
+              "schemaVersion": 8, "game": "d4", "season": 15, "gameBuild": "3.2.1.73552", "locale": "enus", "classes": [], "entries": [
+                { "kind": "setBonus", "keys": ["Phoba2"], "ids": [90], "name": "Phoba of the Nameless", "required": 2, "lines": ["+#% Damage"] },
+                { "kind": "setBonus", "keys": ["Phoba3"], "ids": [91], "name": "Phoba of the Nameless", "required": 3, "lines": ["+#% Life"] }
+              ],
               "items": {
                 "Charm_Set_A_01": { "name": "Phoba's Eye", "type": "Charm", "set": "Phoba of the Nameless" },
                 "Charm_Set_A_02": { "name": "Phoba's Hand", "type": "Charm", "set": "Phoba of the Nameless" },
@@ -109,7 +112,7 @@ public class BuildMatcherTests
             """)));
         var plan = Plan(new PlannedItem(20, "Seal_01", [], [], []),
             new PlannedItem(21, "Charm_Set_A_01", [], [], []), new PlannedItem(22, "Charm_Set_A_02", [], [], []));
-        const string uses = "Phoba of the Nameless (2 planned); Seal of the Diamond Mind lowers the pieces each set needs by 1";
+        const string uses = "Phoba of the Nameless (2 planned)";
 
         // The build's own charm, read with the game's stylised capitals split apart: compared against itself, kept.
         var own = BuildMatcher.CompareListed("Charm", "PH OBA'S HAND", null, [], plan, catalog);
@@ -125,6 +128,16 @@ public class BuildMatcherTests
         // A piece of the build's set that the build doesn't plan, its accent read or not.
         Assert.Equal($"Phoba of the Nameless is the build's set, but it plans Phoba's Eye, Phoba's Hand, not this piece. It uses {uses}.",
             BuildMatcher.CompareListed("Charm", "Beru's Heart", null, [], plan, catalog)?.SetNote);
+
+        // The plan's charms have no affixes our data knows: the name match is the whole fit.
+        Assert.Equal(1.0, own?.Score);
+        Assert.StartsWith("Phoba's Hand, the build's set charm. ", own?.Verdict?.Reason);
+
+        // Three planned pieces for a 3-piece bonus: the seal's discount means wearing 2.
+        var three = Plan(new PlannedItem(20, "Seal_01", [], [], []), new PlannedItem(21, "Charm_Set_A_01", [], [], []),
+            new PlannedItem(22, "Charm_Set_A_02", [], [], []), new PlannedItem(23, "Charm_Set_A_03", [], [], []));
+        Assert.EndsWith("it uses Phoba of the Nameless (3 planned, wear 2 with Seal of the Diamond Mind).",
+            BuildMatcher.CompareListed("Charm", "Phoba's Eye", null, [], three, catalog)?.SetNote);
     }
 
     [Fact]

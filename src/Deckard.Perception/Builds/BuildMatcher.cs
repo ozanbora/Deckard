@@ -33,7 +33,7 @@ public sealed record ItemComparison(
     {
         (false, _, _) when SetNote is not null => (ItemVerdict.Salvage, $"Not one of the build's charms. {SetNote}"),
         (false, _, _) => (ItemVerdict.Salvage, $"Not {PlannedName}, the build's {Kind} for this slot."),
-        (true, 0, _) => (ItemVerdict.Keep, $"{PlannedName}, the build's {Kind}, with the affixes it wants." + (SetNote is null ? "" : $" {SetNote}")),
+        (true, 0, _) => (ItemVerdict.Keep, $"{PlannedName}, the build's {Kind}" + (Found.Count > 0 ? ", with the affixes it wants." : ".") + (SetNote is null ? "" : $" {SetNote}")),
         (true, _, _) => (ItemVerdict.Keep, $"{PlannedName}, the build's {Kind}; enchanting can fix one affix." + (SetNote is null ? "" : $" {SetNote}")),
         _ when Found.Count + Missing.Count == 0 && AspectMatches is null => null,
         (_, 0, not false) => (ItemVerdict.Keep, "Has everything the build wants here."),
@@ -107,10 +107,15 @@ public static class BuildMatcher
     private static string SetNote(string? name, BuildVariant variant, AffixCatalog catalog)
     {
         var planned = variant.Items.Values.Select(p => catalog.Items.GetValueOrDefault(p.ItemKey)).OfType<ItemInfo>().ToList();
-        var uses = string.Join(", ", planned.Where(i => i.Set is not null).GroupBy(i => i.Set)
-            .Select(g => $"{g.Key} ({g.Count()} planned)"));
-        if (planned.FirstOrDefault(i => i.SetDiscount > 0) is { } seal)
-            uses += $"; {seal.Name} lowers the pieces each set needs by {seal.SetDiscount}";
+        var seal = planned.FirstOrDefault(i => i.SetDiscount > 0);
+        var uses = string.Join(", ", planned.Where(i => i.Set is not null).GroupBy(i => i.Set!).Select(g =>
+        {
+            // The pieces the set's top bonus within the plan takes, fewer with the seal's discount (never below 2), as the game counts them.
+            var top = catalog.Entries.Where(e => e.Kind == AffixKind.SetBonus && e.Name == g.Key && e.Required <= g.Count())
+                .Select(e => e.Required).DefaultIfEmpty(g.Count()).Max();
+            var wear = seal is null || top <= 2 ? top : Math.Max(2, top - seal.SetDiscount);
+            return wear < g.Count() ? $"{g.Key} ({g.Count()} planned, wear {wear}{(seal is null ? "" : $" with {seal.Name}")})" : $"{g.Key} ({g.Count()} planned)";
+        }));
         var own = catalog.Items.Values.FirstOrDefault(i => i.Set is not null && SameName(i.Name, name))?.Set;
         var pieces = planned.Where(i => i.Set == own).Select(i => i.Name).Distinct().ToList();
         return own is null ? $"This build uses {uses}."
@@ -151,7 +156,9 @@ public static class BuildMatcher
         if (info.Set is not null || planned.ItemKey.Contains("_Unique_", StringComparison.Ordinal) || planned.ItemKey.StartsWith("Runeword_", StringComparison.Ordinal))
         {
             var same = SameName(name, plannedName);
-            return new ItemComparison(planned, plannedName, same ? 0.5 + 0.5 * affixRatio : 0, found, missing, null, same) { Set = info.Set };
+            // With no planned affix our data knows, the name is all there is to compare.
+            var nameScore = !same ? 0 : wanted.Count == 0 ? 1 : 0.5 + 0.5 * affixRatio;
+            return new ItemComparison(planned, plannedName, nameScore, found, missing, null, same) { Set = info.Set };
         }
 
         var aspects = planned.Aspects.Select(a => catalog.FindById(a.Id)).OfType<AffixEntry>().ToList();

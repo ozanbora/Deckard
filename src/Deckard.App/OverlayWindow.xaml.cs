@@ -695,8 +695,9 @@ public sealed partial class OverlayWindow : Window
                 : new CardLine("✗", ItemCard.Bad, $"Missing {name}", ItemCard.Bad)));
         }
 
-        // Affixes on the item that the build doesn't plan: candidates to reroll at the enchanter.
-        var extras = item.Lines
+        // Affixes on the item that the build doesn't plan: candidates to reroll at the enchanter. Not when the plan names no
+        // affix our data knows (a charm's pools): then every affix would look unwanted.
+        var extras = fit.Found.Count + fit.Missing.Count == 0 ? [] : item.Lines
             .Where(l => l.Matches is [{ Entry.Kind: AffixKind.Affix }, ..] && !fit.Found.Contains(l.Matches[0].Entry))
             .Select(l => Fill(l.Matches[0].Entry.Lines[l.Matches[0].LineIndex], l.Matches[0].Values))
             .ToList();

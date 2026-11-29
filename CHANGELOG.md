@@ -2,6 +2,21 @@
 
 What changed in each release, for players (also posted on Patreon). Newest first.
 
+## 1.0.3
+
+- **Items tab:** each legendary slot shows the aspect to imprint under its name, and the to-do list says which aspect
+  to imprint.
+- **Set charms:** the item card names the charm's set and whether your build uses it. A charm from your build's set
+  says KEEP, and one the build doesn't plan says so. Each set says how many pieces to wear, counting your seal's
+  discount. A charm whose stylised name misreads is still told by its set.
+- **Seals:** the card compares your seal with the build's (a different seal says replace it, not enchant it), and
+  shows how many charm slots each one unlocks.
+- **Worn charms:** a worn charm that doesn't fit says REPLACE, and a worn charm and a copy in your bag no longer mix
+  into one card.
+- **Long tooltips:** scrolling one in game keeps its card all the way down.
+- **Leaving play:** a disconnect, a loading screen or character select puts away an item card left on.
+- Small reading fixes: a stray letter before some charm lines and odd symbols in a few item names are gone.
+
 ## 1.0.2
 
 - Settings > Overlay: choose where the item card shows. Over the game on the key (as before), in a Deckard window of

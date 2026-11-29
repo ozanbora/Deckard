@@ -99,7 +99,8 @@ public sealed partial class BuildSheetView : UserControl
             {
                 CraftKind.Replace => worn[task.Slot].Fit.SameUnique == false
                     ? $"{item}: you wear {worn[task.Slot].Item.Name ?? "another item"} instead. Find {item}."
-                    : $"{item}: yours is missing {worn[task.Slot].Fit.Missing.Count} of the build's affixes. Find a better one.",
+                    : $"{item}: yours is missing {worn[task.Slot].Fit.Missing.Count} of the build's affixes. Find a better one"
+                      + (PlannedItemTooltip.AspectName(variant.Items[task.Slot], catalog) is { } aspect ? $" and imprint {aspect}." : "."),
                 CraftKind.Imprint => $"{item}: imprint {task.Affix!.Name ?? "the aspect"} at the Occultist.",
                 CraftKind.Enchant => $"{item}: enchant for {AffixText(task, variant, catalog)} at the Occultist.",
                 _ => $"{item}: temper {AffixText(task, variant, catalog)} at the Blacksmith.",

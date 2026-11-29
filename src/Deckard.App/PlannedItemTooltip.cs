@@ -28,6 +28,10 @@ internal static class PlannedItemTooltip
             : item.Affixes.Count + item.Tempered.Count > 0 ? "Rare" : "Common";
     }
 
+    /// <summary>The aspect the build imprints on the item, by name; null when it plans none the season's data knows.</summary>
+    public static string? AspectName(PlannedItem item, AffixCatalog catalog) =>
+        item.Aspects.Select(a => catalog.FindById(a.Id)?.Name).FirstOrDefault(n => n is not null);
+
     /// <param name="talisman">The build's seal and charms: with it, a set charm's card counts the set's pieces the build has.</param>
     public static ToolTip Create(PlannedItem item, ItemInfo? info, AffixCatalog catalog, IEnumerable<PlannedItem>? talisman = null)
     {

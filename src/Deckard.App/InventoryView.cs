@@ -3,6 +3,7 @@ using Deckard.Core.Items;
 using Deckard.Perception.Builds;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
@@ -39,7 +40,7 @@ public sealed partial class InventoryView : UserControl
         (15, 7.6, 7.3, 2, 2),    // boots
     ];
     private const double LeftHandX = 1.2, RightHandX = 6.4, HandY = 2.3;
-    private const double DollWidth = 9.6, DollHeight = 10.2; // the bottom row's names (3 lines) end at 10.15
+    private const double DollWidth = 9.6, DollHeight = 10.45; // the bottom row's labels (4 lines: name and aspect) end at 10.4
     private const double NameWidthSmall = 1.8; // a 1-cell item's name (ring, amulet): the whole gap between its neighbours
 
     // A translucent gray marks empty slots on the surrounding panel.
@@ -114,12 +115,20 @@ public sealed partial class InventoryView : UserControl
             ToolTipService.SetToolTip(slot, PlannedItemTooltip.Create(item, info, catalog));
             // The item's name below it, in its rarity's colour, as the game's character screen labels slots.
             var nameWidth = (w == 1 ? NameWidthSmall : w) * (Cell + Gap) - Gap;
-            Add(new TextBlock
+            var label = new TextBlock
             {
-                Text = info?.Name ?? item.ItemKey, Width = nameWidth, MaxLines = 3, FontSize = 10, LineHeight = 12,
+                Width = nameWidth, MaxLines = 4, FontSize = 10, LineHeight = 12,
                 FontFamily = ItemCard.BoldFont, Foreground = ItemCard.RarityBrush(PlannedItemTooltip.Rarity(item, info, catalog)),
                 TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.WrapWholeWords, TextTrimming = TextTrimming.CharacterEllipsis,
-            }, x * (Cell + Gap) + (slot.Width - nameWidth) / 2, y * (Cell + Gap) + slot.Height + 3);
+            };
+            label.Inlines.Add(new Run { Text = info?.Name ?? item.ItemKey });
+            // A legendary's base says little: the aspect to imprint on it goes under its name.
+            if (PlannedItemTooltip.AspectName(item, catalog) is { } aspect)
+            {
+                label.Inlines.Add(new LineBreak());
+                label.Inlines.Add(new Run { Text = aspect, FontFamily = ItemCard.Font, Foreground = ItemCard.Text });
+            }
+            Add(label, x * (Cell + Gap) + (slot.Width - nameWidth) / 2, y * (Cell + Gap) + slot.Height + 3);
         }
         Add(slot, x * (Cell + Gap), y * (Cell + Gap));
         if (item is not null && _worn.TryGetValue(item.Slot, out var worn) && worn.Fit.Verdict is var (verdict, reason))

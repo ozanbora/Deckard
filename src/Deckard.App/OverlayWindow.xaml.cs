@@ -670,18 +670,18 @@ public sealed partial class OverlayWindow : Window
             {
                 Text = replace ? "REPLACE" : verdict.ToString().ToUpperInvariant(), Foreground = brush, FontSize = 18, CharacterSpacing = 80, FontFamily = ItemCard.BoldFont,
             });
-            if (replace)
+            if (replace && !OtherCharm(fit))
                 reason += $" Replace it with {fit.PlannedName}.";
             panel.Children.Add(new TextBlock { Text = reason, Foreground = ItemCard.Number, FontSize = 14, TextWrapping = TextWrapping.Wrap, FontFamily = ItemCard.Font });
             scoreBrush = ItemCard.Bullet; // the verdict carries the color; the score is detail
         }
         panel.Children.Add(new TextBlock
         {
-            Text = $"Build fit {fit.Score:P0} · vs {fit.PlannedName}", Foreground = scoreBrush, FontSize = 14,
+            Text = $"Build fit {fit.Score:P0} · vs {(OtherCharm(fit) ? "the build's charms" : fit.PlannedName)}", Foreground = scoreBrush, FontSize = 14,
             FontFamily = ItemCard.BoldFont, TextWrapping = TextWrapping.Wrap,
         });
 
-        if (fit.SameUnique == false)
+        if (fit.SameUnique == false && !OtherCharm(fit))
             panel.Children.Add(ItemCard.Line(new CardLine("✗", ItemCard.Bad, $"A different item: the build uses {fit.PlannedName}", ItemCard.Bad)));
         foreach (var entry in fit.Found)
             panel.Children.Add(ItemCard.Line(new CardLine("✓", ItemCard.Good, Planned(fit, entry))));
@@ -708,6 +708,9 @@ public sealed partial class OverlayWindow : Window
         }
         return panel;
     }
+
+    /// <summary>A set charm that's none of the build's: it was held against just one of them, which names nothing useful.</summary>
+    private static bool OtherCharm(ItemComparison fit) => fit.SetNote is not null && fit.SameUnique == false;
 
     /// <summary>A planned affix as the build has it, with the planner's value when the plan's affix is found.</summary>
     private string Planned(ItemComparison fit, AffixEntry entry)

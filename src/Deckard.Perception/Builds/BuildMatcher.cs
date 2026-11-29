@@ -16,6 +16,14 @@ public sealed record ItemComparison(
     PlannedItem Planned, string PlannedName, double Score,
     IReadOnlyList<AffixEntry> Found, IReadOnlyList<AffixEntry> Missing, bool? AspectMatches, bool? SameUnique)
 {
+    /// <summary>The planned item's set, for a set charm; null for anything else.</summary>
+    public string? Set { get; init; }
+
+    /// <summary>For a set charm read in game: its set against the sets the build uses, e.g. "Abaddon's Flesh isn't a set this build uses; it uses Phoba of the Nameless (2 pieces)."</summary>
+    public string? SetNote { get; init; }
+
+    private string Kind => Set is null ? "unique" : "set charm";
+
     /// <summary>
     /// What to do with the item, in a word and a reason. The Occultist can re-roll one affix (enchanting) and imprint an
     /// aspect, so an item one affix and/or the aspect short of the plan is worth crafting. Null when the slot's plan has
@@ -23,9 +31,10 @@ public sealed record ItemComparison(
     /// </summary>
     public (ItemVerdict Verdict, string Reason)? Verdict => (SameUnique, Missing.Count, AspectMatches) switch
     {
-        (false, _, _) => (ItemVerdict.Salvage, $"Not {PlannedName}, the build's unique for this slot."),
-        (true, 0, _) => (ItemVerdict.Keep, $"{PlannedName}, the build's unique, with the affixes it wants."),
-        (true, _, _) => (ItemVerdict.Keep, $"{PlannedName}, the build's unique; enchanting can fix one affix."),
+        (false, _, _) when SetNote is not null => (ItemVerdict.Salvage, $"Not one of the build's charms. {SetNote}"),
+        (false, _, _) => (ItemVerdict.Salvage, $"Not {PlannedName}, the build's {Kind} for this slot."),
+        (true, 0, _) => (ItemVerdict.Keep, $"{PlannedName}, the build's {Kind}, with the affixes it wants." + (SetNote is null ? "" : $" {SetNote}")),
+        (true, _, _) => (ItemVerdict.Keep, $"{PlannedName}, the build's {Kind}; enchanting can fix one affix." + (SetNote is null ? "" : $" {SetNote}")),
         _ when Found.Count + Missing.Count == 0 && AspectMatches is null => null,
         (_, 0, not false) => (ItemVerdict.Keep, "Has everything the build wants here."),
         (_, 1, not false) => (ItemVerdict.Craft, "One affix short: enchant it at the Occultist."),
@@ -87,7 +96,20 @@ public static class BuildMatcher
             .ToList();
         if (planned.Count == 0 && IsWeapon(itemType, catalog))
             planned = [.. variant.Items.Values.Where(p => p.Slot is >= FirstWeaponSlot and <= LastWeaponSlot)];
-        return planned.Select(p => Score(name, read, p, catalog)).MaxBy(c => c.Score);
+        var best = planned.Select(p => Score(name, read, p, catalog)).MaxBy(c => c.Score);
+        return best is { Set: not null } ? best with { SetNote = SetNote(name, variant, catalog) } : best;
+    }
+
+    /// <summary>The read set charm's set (from the season data, by its name) against the sets the build's talisman uses.</summary>
+    private static string SetNote(string? name, BuildVariant variant, AffixCatalog catalog)
+    {
+        var sets = variant.Items.Values.Select(p => catalog.Items.GetValueOrDefault(p.ItemKey)?.Set).OfType<string>()
+            .GroupBy(s => s).Select(g => $"{g.Key} ({g.Count()} piece{(g.Count() == 1 ? "" : "s")})").ToList();
+        var own = catalog.Items.Values.FirstOrDefault(i => i.Set is not null && string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase))?.Set;
+        var uses = string.Join(", ", sets);
+        return own is null ? $"This build uses {uses}."
+            : sets.Any(s => s.StartsWith(own + " (", StringComparison.Ordinal)) ? $"{own} is one of the build's sets: it uses {uses}."
+            : $"{own} isn't a set this build uses; it uses {uses}.";
     }
 
     /// <summary>The game's weapon slots: 6 off-hand, 7 main hand, 8-12 the other weapons (see <see cref="PlannedItem"/>).</summary>
@@ -107,12 +129,14 @@ public static class BuildMatcher
         var found = wanted.Where(IsRead).ToList();
         var missing = wanted.Where(e => !IsRead(e)).ToList();
         var affixRatio = wanted.Count == 0 ? 0 : (double)found.Count / wanted.Count;
-        var plannedName = catalog.Items[planned.ItemKey].Name;
+        var info = catalog.Items[planned.ItemKey];
+        var plannedName = info.Name;
 
-        if (planned.ItemKey.Contains("_Unique_", StringComparison.Ordinal) || planned.ItemKey.StartsWith("Runeword_", StringComparison.Ordinal))
+        // Uniques, runewords and set charms are told by their name; a set charm's affixes come from pools our data lacks.
+        if (info.Set is not null || planned.ItemKey.Contains("_Unique_", StringComparison.Ordinal) || planned.ItemKey.StartsWith("Runeword_", StringComparison.Ordinal))
         {
             var same = string.Equals(name, plannedName, StringComparison.OrdinalIgnoreCase);
-            return new ItemComparison(planned, plannedName, same ? 0.5 + 0.5 * affixRatio : 0, found, missing, null, same);
+            return new ItemComparison(planned, plannedName, same ? 0.5 + 0.5 * affixRatio : 0, found, missing, null, same) { Set = info.Set };
         }
 
         var aspects = planned.Aspects.Select(a => catalog.FindById(a.Id)).OfType<AffixEntry>().ToList();

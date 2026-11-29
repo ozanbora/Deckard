@@ -93,6 +93,33 @@ public class BuildMatcherTests
     }
 
     [Fact]
+    public void ASetCharmIsToldByNameAndItsSet()
+    {
+        var catalog = Deckard.Core.Items.AffixCatalog.Load(new MemoryStream(System.Text.Encoding.UTF8.GetBytes("""
+            {
+              "schemaVersion": 8, "game": "d4", "season": 15, "gameBuild": "3.2.1.73552", "locale": "enus", "classes": [], "entries": [],
+              "items": {
+                "Charm_Set_A_01": { "name": "Phoba's Eye", "type": "Charm", "set": "Phoba of the Nameless" },
+                "Charm_Set_A_02": { "name": "Phoba's Hand", "type": "Charm", "set": "Phoba of the Nameless" },
+                "Charm_Set_B_01": { "name": "Linta of Abaddon's Flesh", "type": "Charm", "set": "Abaddon's Flesh" }
+              }
+            }
+            """)));
+        var plan = Plan(new PlannedItem(21, "Charm_Set_A_01", [], [], []), new PlannedItem(22, "Charm_Set_A_02", [], [], []));
+
+        // The build's own charm, read with the game's capitals: compared against itself, kept.
+        var own = BuildMatcher.CompareListed("Charm", "PHOBA'S HAND", null, [], plan, catalog);
+        Assert.Equal(22, own?.Planned.Slot);
+        Assert.Equal(ItemVerdict.Keep, own?.Verdict?.Verdict);
+
+        // Another set's charm: says which set it is and which the build uses.
+        var other = BuildMatcher.CompareListed("Charm", "Linta Of Abaddon's Flesh", null, [], plan, catalog);
+        Assert.False(other?.SameUnique);
+        Assert.Equal("Abaddon's Flesh isn't a set this build uses; it uses Phoba of the Nameless (2 pieces).", other?.SetNote);
+        Assert.Equal(ItemVerdict.Salvage, other?.Verdict?.Verdict);
+    }
+
+    [Fact]
     public void SalvagesAnotherUniqueAndKeepsTheBuildsOwn()
     {
         var planned = Ring(16, "Ring_Unique_Generic_001", [], []);

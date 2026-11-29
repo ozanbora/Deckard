@@ -142,6 +142,11 @@ public sealed partial class TooltipParser(AffixCatalog catalog)
                 body.Add(lines[i]);
         }
 
+        // In a comparison the set's name line comes below "Properties lost when equipped:", where the body stopped.
+        if (rarity == "Set")
+            set ??= lines.Skip(bodyStart).Select(l => _setNames.FirstOrDefault(n => l.Text.TrimStart().StartsWith(n, StringComparison.OrdinalIgnoreCase)))
+                .FirstOrDefault(n => n is not null);
+
         // Body first: item names are built from the item's affixes, so the read affixes help correct the name.
         var matched = MatchBody(body);
         // What's socketed sits last in the body: runewords ("CemQua (75/50) - Acrobatic Wind Walk ...") and gems, whose

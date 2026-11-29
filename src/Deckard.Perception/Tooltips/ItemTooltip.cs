@@ -122,7 +122,10 @@ public sealed record ItemTooltip
             return null;
         static IEnumerable<string> Affixes(ItemTooltip t) =>
             t.Lines.Where(l => l.IsMatched).Select(l => $"{l.Matches[0].Entry.Keys[0]}:{string.Join(",", l.Matches[0].Values)}");
-        var sameHeader = earlier.Name == later.Name && earlier.ItemPower == later.ItemPower;
+        // Two copies of one item (a worn Phoba, then one in the bag) share name and item power, not their affixes: a scroll
+        // with the header still in view shows some of the same lines, and a worn item stays worn.
+        var sameHeader = earlier.Name == later.Name && earlier.ItemPower == later.ItemPower && earlier.IsEquipped == later.IsEquipped
+            && (!Affixes(earlier).Any() || !Affixes(later).Any() || Affixes(later).Intersect(Affixes(earlier)).Any());
         var headless = later.Name is null && later.ItemPower is null && Affixes(later).Intersect(Affixes(earlier)).Count() >= 2;
         if (!sameHeader && !headless)
             return null;

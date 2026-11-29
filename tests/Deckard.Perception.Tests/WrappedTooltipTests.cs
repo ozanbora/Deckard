@@ -103,6 +103,19 @@ public class WrappedTooltipTests
     }
 
     [Fact]
+    public void TwoCopiesOfAnItemDontMerge()
+    {
+        // Same name and item power, but none of the same affixes: a second copy (a worn charm, then one in the bag), not a scroll.
+        var worn = Parse(["LEORIC'S CROWN", "Unique Helm", "174 Item Power", "+125 Strength", "+251 Life On Kill", "Scroll Down"]);
+        var another = Parse(["LEORIC'S CROWN", "Unique Helm", "174 Item Power", "+1,110 Maximum Life", "Scroll Down"]);
+        Assert.Null(ItemTooltip.MergeScrolled(worn, another));
+
+        // Nor does the worn one and a bag copy with the same lines: worn is one item, the bag's another.
+        var bag = Parse(["LEORIC'S CROWN", "Unique Helm", "174 Item Power", "+251 Life On Kill", "+1,110 Maximum Life"]);
+        Assert.Null(ItemTooltip.MergeScrolled(worn with { IsEquipped = true }, bag));
+    }
+
+    [Fact]
     public void AScrolledTooltipWithoutItsHeaderStillAdds()
     {
         // Scrolled to the bottom, the name and item power are gone; two affixes on screen in both reads tie them.

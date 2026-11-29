@@ -14,7 +14,8 @@ namespace Deckard.Perception.Tooltips;
 public sealed partial class TooltipParser(AffixCatalog catalog)
 {
     private readonly ItemNameResolver _names = new(catalog);
-    private readonly string[] _setNames = [.. catalog.Entries.Where(e => e.Kind == AffixKind.SetBonus && e.Name is not null).Select(e => e.Name!).Distinct()];
+    // Longest first, so a set whose name starts with another's is told apart.
+    private readonly string[] _setNames = [.. catalog.Entries.Where(e => e.Kind == AffixKind.SetBonus && e.Name is not null).Select(e => e.Name!).Distinct().OrderByDescending(n => n.Length)];
 
     // Gems' and seasonal socketables' effects in a slot, as words ("armor: +20 willpower" -> "20 willpower"): how a
     // socketed gem's line reads in a tooltip.
@@ -84,6 +85,7 @@ public sealed partial class TooltipParser(AffixCatalog catalog)
         var body = new List<TextLine>();
         var flavor = false;
         var compared = false;
+        string? set = null;
         for (var i = bodyStart; i < lines.Count; i++)
         {
             var text = AffixTemplate.FixOcrLetters(lines[i].Text); // "Qua1ity", "Requires Leve1"
@@ -129,7 +131,9 @@ public sealed partial class TooltipParser(AffixCatalog catalog)
                 break; // comparison view: the rest lists the equipped item's stats, then action hints
             // A set charm's own lines end where its set begins: the set's name, its members, "Dark Pact (1/2)", then
             // "(2) Set:" and the bonuses, down to the footer. None of that is the charm's.
-            if (flavor || FlavorLine().IsMatch(text) || rarity == "Set" && (SetBonusesLine().IsMatch(text) || _setNames.Any(n => text.TrimStart().StartsWith(n, StringComparison.OrdinalIgnoreCase))))
+            var setName = rarity == "Set" ? _setNames.FirstOrDefault(n => text.TrimStart().StartsWith(n, StringComparison.OrdinalIgnoreCase)) : null;
+            set ??= setName;
+            if (flavor || FlavorLine().IsMatch(text) || rarity == "Set" && (SetBonusesLine().IsMatch(text) || setName is not null))
             {
                 flavor = true; // a unique's quote closes its power, down to the footer
                 continue;
@@ -177,6 +181,7 @@ public sealed partial class TooltipParser(AffixCatalog catalog)
             AttacksPerSecond = attacksPerSecond,
             EmptySockets = emptySockets,
             Socketed = socketed,
+            Set = set,
             Lines = matched,
             Season = catalog.Season,
         };

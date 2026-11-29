@@ -93,6 +93,9 @@ public sealed record ItemTooltip
     /// <summary>What's socketed, as read: runewords ("CemQua (75/50) - Acrobatic Wind Walk ...") and gems' effects ("+20 Willpower").</summary>
     public IReadOnlyList<string> Socketed { get; init; } = [];
 
+    /// <summary>A set charm's set, from the set's name line in its body ("Flesh of Abaddon (5/5)"): plain text, read even when the stylised name isn't.</summary>
+    public string? Set { get; init; }
+
     /// <summary>"Account Bound" in the footer: the item can't be traded.</summary>
     public bool AccountBound { get; init; }
 
@@ -127,6 +130,7 @@ public sealed record ItemTooltip
             Socketed = earlier.Socketed.Count >= later.Socketed.Count ? earlier.Socketed : later.Socketed,
             AccountBound = earlier.AccountBound || later.AccountBound,
             RequiredLevel = earlier.RequiredLevel ?? later.RequiredLevel,
+            Set = earlier.Set ?? later.Set,
             Truncated = later.Truncated,
         };
     }

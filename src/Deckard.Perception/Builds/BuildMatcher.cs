@@ -22,6 +22,9 @@ public sealed record ItemComparison(
     /// <summary>For a set charm read in game: its set against the sets the build uses, e.g. "Abaddon's Flesh isn't a set this build uses; it uses Phoba of the Nameless (2 pieces)."</summary>
     public string? SetNote { get; init; }
 
+    /// <summary>A set charm of one of the build's sets whose name didn't read: it may be a planned piece, so no verdict.</summary>
+    public bool NameUnread { get; init; }
+
     // Slot 20 is the talisman's seal, 21 and up its charms (see PlannedItem).
     private string Kind => Set is not null ? "set charm" : Planned.Slot == 20 ? "seal" : Planned.Slot > 20 ? "charm" : "unique";
 
@@ -32,6 +35,7 @@ public sealed record ItemComparison(
     /// </summary>
     public (ItemVerdict Verdict, string Reason)? Verdict => (SameUnique, Missing.Count, AspectMatches) switch
     {
+        (false, _, _) when NameUnread => null,
         (false, _, _) when SetNote is not null => (ItemVerdict.Salvage, $"Not one of the build's charms. {SetNote}"),
         (false, _, _) => (ItemVerdict.Salvage, $"Not {PlannedName}, the build's {Kind} for this slot."),
         (true, 0, _) => (ItemVerdict.Keep, $"{PlannedName}, the build's {Kind}" + (Found.Count > 0 ? ", with the affixes it wants." : ".") + (SetNote is null ? "" : $" {SetNote}")),
@@ -65,7 +69,7 @@ public static class BuildMatcher
         // Compare by game id: an entry carries every id of its affix (normal and greater variants).
         var read = item.Lines.SelectMany(l => l.Matches).Select(m => m.Entry).Append(item.NamedPower).OfType<AffixEntry>()
             .SelectMany(e => e.Ids).ToHashSet();
-        return Best(item.ItemType, item.Name, read, variant, catalog);
+        return Best(item.ItemType, item.Name, read, variant, catalog, item.Set);
     }
 
     /// <summary>
@@ -90,7 +94,8 @@ public static class BuildMatcher
     /// off-hand of a type the guide doesn't use (an axe and a focus where it has a two-handed sword) goes against the
     /// guide's weapons: they're what it would replace.
     /// </summary>
-    private static ItemComparison? Best(string itemType, string? name, HashSet<long> read, BuildVariant variant, AffixCatalog catalog)
+    /// <param name="readSet">A set charm's set as its tooltip body names it, for when its stylised name misreads.</param>
+    private static ItemComparison? Best(string itemType, string? name, HashSet<long> read, BuildVariant variant, AffixCatalog catalog, string? readSet = null)
     {
         var planned = variant.Items.Values
             .Where(p => catalog.Items.TryGetValue(p.ItemKey, out var info) && string.Equals(info.Type, itemType, StringComparison.OrdinalIgnoreCase))
@@ -98,14 +103,17 @@ public static class BuildMatcher
         if (planned.Count == 0 && IsWeapon(itemType, catalog))
             planned = [.. variant.Items.Values.Where(p => p.Slot is >= FirstWeaponSlot and <= LastWeaponSlot)];
         var best = planned.Select(p => Score(name, read, p, catalog)).MaxBy(c => c.Score);
-        return best is { Set: not null } ? best with { SetNote = SetNote(name, variant, catalog) } : best;
+        if (best is not { Set: not null })
+            return best;
+        var (note, unread) = SetNote(name, readSet, variant, catalog);
+        return best with { SetNote = note, NameUnread = unread };
     }
 
     /// <summary>
     /// The read set charm's set (from the season data, by its name) against the sets the build's talisman uses, with the
     /// planned seal's discount on the pieces each set needs.
     /// </summary>
-    private static string SetNote(string? name, BuildVariant variant, AffixCatalog catalog)
+    private static (string Note, bool NameUnread) SetNote(string? name, string? readSet, BuildVariant variant, AffixCatalog catalog)
     {
         var planned = variant.Items.Values.Select(p => catalog.Items.GetValueOrDefault(p.ItemKey)).OfType<ItemInfo>().ToList();
         var seal = planned.FirstOrDefault(i => i.SetDiscount > 0);
@@ -122,12 +130,15 @@ public static class BuildMatcher
             var tier = wear < top.Required ? $"its {top.Required}-piece bonus with {seal!.Name}" : $"its {top.Required}-piece bonus";
             return wear < g.Count() ? $"{g.Key} ({g.Count()} planned, wear {wear} for {tier})" : $"{g.Key} ({g.Count()} planned, for {tier})";
         }));
-        var own = catalog.Items.Values.FirstOrDefault(i => i.Set is not null && SameName(i.Name, name))?.Set;
+        var known = catalog.Items.Values.FirstOrDefault(i => i.Set is not null && SameName(i.Name, name))?.Set;
+        var own = known ?? readSet;
         var pieces = planned.Where(i => i.Set == own).Select(i => i.Name).Distinct().ToList();
-        return own is null ? $"This build uses {uses}."
+        if (known is null && own is not null && pieces.Count > 0)
+            return ($"A {own} piece, but its name didn't read; the build plans {string.Join(", ", pieces)}. It uses {uses}.", true);
+        return (own is null ? $"This build uses {uses}."
             : pieces.Any(p => SameName(p, name)) ? $"{own} is one of the build's sets: it uses {uses}."
             : pieces.Count > 0 ? $"{own} is the build's set, but it plans {string.Join(", ", pieces)}, not this piece. It uses {uses}."
-            : $"{own} isn't a set this build uses; it uses {uses}.";
+            : $"{own} isn't a set this build uses; it uses {uses}.", false);
     }
 
     /// <summary>

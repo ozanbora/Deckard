@@ -139,6 +139,11 @@ public class BuildMatcherTests
         Assert.EndsWith("it uses Phoba of the Nameless (3 planned, wear 2 for its 3-piece bonus with Seal of the Diamond Mind).",
             BuildMatcher.CompareListed("Charm", "Phoba's Eye", null, [], three, catalog)?.SetNote);
 
+        // A name that didn't read, the set read from the body: maybe a planned piece, so no verdict, only the set.
+        var unread = BuildMatcher.Compare(new Deckard.Perception.Tooltips.ItemTooltip { Bounds = default, Name = "Nameless G", ItemType = "Charm", Set = "Phoba of the Nameless" }, plan, catalog);
+        Assert.Null(unread?.Verdict);
+        Assert.StartsWith("A Phoba of the Nameless piece, but its name didn't read; the build plans Phoba's Eye, Phoba's Hand.", unread?.SetNote);
+
         // A mythic seal is told by its name too: another seal can't be enchanted into it.
         var seal = BuildMatcher.CompareListed("Seal", "Vigorous Horadric Seal", null, [], plan, catalog);
         Assert.Equal((ItemVerdict.Salvage, "Not Seal of the Diamond Mind, the build's seal for this slot."), seal?.Verdict);

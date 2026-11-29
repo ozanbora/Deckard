@@ -675,6 +675,8 @@ public sealed partial class OverlayWindow : Window
             panel.Children.Add(new TextBlock { Text = reason, Foreground = ItemCard.Number, FontSize = 14, TextWrapping = TextWrapping.Wrap, FontFamily = ItemCard.Font });
             scoreBrush = ItemCard.Bullet; // the verdict carries the color; the score is detail
         }
+        else if (fit.SetNote is { } note) // a set charm whose name didn't read: its set is all there is to say
+            panel.Children.Add(new TextBlock { Text = note, Foreground = ItemCard.Number, FontSize = 14, TextWrapping = TextWrapping.Wrap, FontFamily = ItemCard.Font });
         panel.Children.Add(new TextBlock
         {
             Text = $"Build fit {fit.Score:P0} · vs {(OtherCharm(fit) ? "the build's charms" : fit.PlannedName)}", Foreground = scoreBrush, FontSize = 14,

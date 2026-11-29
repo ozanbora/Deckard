@@ -115,6 +115,10 @@ public class ReadCorrectionTests
 
         Assert.Equal(["+213 Willpower"], charm.Lines.Select(l => l.Text));
         Assert.Equal(67, charm.RequiredLevel);
+        Assert.Equal("Dark Pact", charm.Set); // from the body, for when the stylised name misreads
+
+        // The name lost to the game's rune glyphs ("Technique G"): the set still reads.
+        Assert.Equal("Dark Pact", Parse("PACT G", "Set Charm", "820 Item Power", "+213 Willpower", "Dark Pact (0/2)", "(2) Set:").Set);
     }
 
     [Fact]

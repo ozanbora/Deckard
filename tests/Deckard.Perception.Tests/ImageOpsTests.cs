@@ -24,6 +24,21 @@ public class ImageOpsTests
     }
 
     [Fact]
+    public void ADialogOnBlackIsMostlyBlackAndAScreenOfPlayIsNot()
+    {
+        // The Network Disconnect dialog: a lit box mid-screen on black.
+        using var frame = Frame.Create(1920, 1080, TimeSpan.Zero);
+        var pixels = frame.Pixels;
+        for (var y = 380; y < 700; y++)
+            for (var x = 700; x < 1220; x++)
+                pixels[y * frame.Stride + x * Frame.BytesPerPixel + 1] = 90;
+        Assert.True(ImageOps.IsMostlyBlack(frame));
+
+        using var scene = Scene(1920, 1080);
+        Assert.False(ImageOps.IsMostlyBlack(scene));
+    }
+
+    [Fact]
     public void HalvesByAveragingBlocks()
     {
         using var frame = Frame.Create(4, 2, TimeSpan.Zero);

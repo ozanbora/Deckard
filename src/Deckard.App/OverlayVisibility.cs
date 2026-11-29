@@ -18,6 +18,8 @@ public sealed partial class OverlayVisibility
     public OverlayVisibility(DispatcherQueue ui, ItemFeed feed)
     {
         feed.GameWindowChanged += hwnd => ui.TryEnqueue(() => _game = hwnd);
+        // Toggled on, the card would stay over a disconnect dialog or character select: leaving play turns it off.
+        feed.LeftGameplay += () => ui.TryEnqueue(() => _toggled = false);
         _timer = ui.CreateTimer();
         _timer.Interval = TimeSpan.FromMilliseconds(33);
         _timer.Tick += (_, _) =>

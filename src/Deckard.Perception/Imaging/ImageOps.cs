@@ -52,6 +52,29 @@ public static class ImageOps
         return half;
     }
 
+    /// <summary>
+    /// Most of the picture is black: the game left play for a dialog on black (Network Disconnect) or a loading screen.
+    /// Measured at 3440x1440: 87% of samples at most 8 on the disconnect screen (with Deckard's card in the shot), at
+    /// most 7% on stash and talisman screens.
+    /// </summary>
+    // shortcut: a pitch-black dungeon with little HUD could pass 80%; raise the share or add a HUD check if it does.
+    public static bool IsMostlyBlack(Frame frame, double share = 0.8, byte threshold = 8)
+    {
+        var pixels = frame.Pixels;
+        var dark = 0;
+        for (var gy = 0; gy < 36; gy++)
+        {
+            var y = (int)((gy + 0.5) * frame.Height / 36);
+            for (var gx = 0; gx < 64; gx++)
+            {
+                var i = y * frame.Stride + (int)((gx + 0.5) * frame.Width / 64) * Frame.BytesPerPixel;
+                if (pixels[i] <= threshold && pixels[i + 1] <= threshold && pixels[i + 2] <= threshold)
+                    dark++;
+            }
+        }
+        return dark >= share * 36 * 64;
+    }
+
     public static bool IsBlack(Frame frame, byte threshold = 4)
     {
         var pixels = frame.Pixels;

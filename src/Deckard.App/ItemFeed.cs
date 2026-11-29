@@ -119,6 +119,9 @@ public sealed partial class ItemFeed : IDisposable
     /// <summary>The Diablo IV window being read, or 0 while the game isn't running.</summary>
     public event Action<nint>? GameWindowChanged;
 
+    /// <summary>The game left play: a screen gone mostly black (a disconnect, a loading screen) or character select. Raised on the feed's thread.</summary>
+    public event Action? LeftGameplay;
+
     /// <summary>
     /// Where the build's nodes are on the open in-game skill tree or paragon screen; null when it closes. Raised only on
     /// change.
@@ -204,6 +207,7 @@ public sealed partial class ItemFeed : IDisposable
                     var sinceRealm = Stopwatch.StartNew();
                     Deckard.Core.Trade.Realm? lastRealm = null;
                     long blackSince = 0; // when the frames turned black (0: they aren't), read by the readiness watch
+                    var mostlyBlack = false;
                     _repostStatus = 0;
                     using var watching = CancellationTokenSource.CreateLinkedTokenSource(ct);
                     // Cancelled when the game's window is gone: Windows doesn't always say the capture closed (a game
@@ -229,6 +233,8 @@ public sealed partial class ItemFeed : IDisposable
                                 if (sidePanel != sidePanelLeft)
                                     SidePanelChanged?.Invoke(sidePanelLeft = sidePanel);
                                 Interlocked.Exchange(ref blackSince, !ImageOps.IsBlack(frame) ? 0 : blackSince != 0 ? blackSince : Environment.TickCount64);
+                                if (ImageOps.IsMostlyBlack(frame) != mostlyBlack && (mostlyBlack = !mostlyBlack))
+                                    LeftGameplay?.Invoke();
                                 if (Interlocked.Exchange(ref _repostStatus, 0) == 1)
                                     shownState = ""; // never a state: a readiness problem just cleared, so post this loop's full status again
                                 // Skill tree: every frame (~3 ms), so the highlight follows a drag. Only changes are posted.
@@ -494,8 +500,12 @@ public sealed partial class ItemFeed : IDisposable
                                 {
                                     sinceRealm.Restart();
                                     zoneOcr ??= TextRecognizer.Create();
-                                    if (await RealmReader.ReadAsync(frame, zoneOcr, catalog.Season) is { } realm && realm != lastRealm)
-                                        RealmRead?.Invoke(lastRealm = realm);
+                                    if (await RealmReader.ReadAsync(frame, zoneOcr, catalog.Season) is { } realm)
+                                    {
+                                        LeftGameplay?.Invoke(); // only character select shows a realm there
+                                        if (realm != lastRealm)
+                                            RealmRead?.Invoke(lastRealm = realm);
+                                    }
                                 }
 
                                 // Locating costs ~8 ms per frame. A tooltip counts once two checks agree (TooltipWatcher), so

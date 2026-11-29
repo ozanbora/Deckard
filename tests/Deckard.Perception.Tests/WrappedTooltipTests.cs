@@ -116,6 +116,26 @@ public class WrappedTooltipTests
     }
 
     [Fact]
+    public void AScrolledTooltipWhoseNameIsCoveredStillAdds()
+    {
+        // One notch down the game's "Scroll Up" bar covers the name; the item power and affixes are still in view.
+        var top = Parse(["LEORIC'S CROWN", "Unique Helm", "174 Item Power", "+125 Strength", "+251 Life On Kill", "Scroll Down"]);
+        var covered = Parse(["SCROLL UP", "Unique Helm", "174 Item Power", "+125 Strength", "+251 Life On Kill", "+1,110 Maximum Life", "Scroll Down"]);
+        var merged = ItemTooltip.MergeScrolled(top, covered);
+        Assert.Equal("Leoric's Crown", merged?.Name);
+        Assert.Equal(["Strength", "LifeOnKill", "Life"], merged?.Lines.Select(l => l.Matches[0].Entry.Keys[0]));
+
+        // At the bottom only the footer is left: in the same place it's the rest, adding its footer but not its lines.
+        var bottom = Parse(["Lint osh Scroll Up", "Requires Level 60", "Account Bound"]) with { Bounds = merged!.Bounds };
+        var whole = ItemTooltip.MergeScrolled(merged, bottom);
+        Assert.Equal("Leoric's Crown", whole?.Name);
+        Assert.True(whole?.AccountBound);
+        Assert.Equal(3, whole?.Lines.Count);
+        // Somewhere else on screen it's another tooltip.
+        Assert.Null(ItemTooltip.MergeScrolled(merged, bottom with { Bounds = merged.Bounds with { X = merged.Bounds.X + 300 } }));
+    }
+
+    [Fact]
     public void AScrolledTooltipWithoutItsHeaderStillAdds()
     {
         // Scrolled to the bottom, the name and item power are gone; two affixes on screen in both reads tie them.

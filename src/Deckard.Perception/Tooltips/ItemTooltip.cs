@@ -126,7 +126,22 @@ public sealed record ItemTooltip
         // with the header still in view shows some of the same lines, and a worn item stays worn.
         var sameHeader = earlier.Name == later.Name && earlier.ItemPower == later.ItemPower && earlier.IsEquipped == later.IsEquipped
             && (!Affixes(earlier).Any() || !Affixes(later).Any() || Affixes(later).Intersect(Affixes(earlier)).Any());
-        var headless = later.Name is null && later.ItemPower is null && Affixes(later).Intersect(Affixes(earlier)).Count() >= 2;
+        // Scrolled, the game's "Scroll Up" bar covers the name (read as something else, or not at all): two of the same
+        // affixes, in the same worn state and with the item power, if still in view, the same, tie the reads.
+        var headless = (later.ItemPower is null || later.ItemPower == earlier.ItemPower) && later.IsEquipped == earlier.IsEquipped
+            && Affixes(later).Intersect(Affixes(earlier)).Count() >= 2;
+        // Scrolled to the bottom: no name, item power or affix left in view, only the set and footer. In the same place
+        // on screen and the same worn state it's the rest of the tooltip; its lines, the set's bonus text, aren't the item's.
+        var tail = later.TypeLine is null && later.ItemPower is null && !Affixes(later).Any() && later.IsEquipped == earlier.IsEquipped
+            && Math.Abs(later.Bounds.X - earlier.Bounds.X) <= earlier.Bounds.Width / 20 && Math.Abs(later.Bounds.Width - earlier.Bounds.Width) <= earlier.Bounds.Width / 20;
+        if (tail && !sameHeader && !headless)
+            return earlier with
+            {
+                AccountBound = earlier.AccountBound || later.AccountBound,
+                RequiredLevel = earlier.RequiredLevel ?? later.RequiredLevel,
+                Set = earlier.Set ?? later.Set,
+                Truncated = later.Truncated,
+            };
         if (!sameHeader && !headless)
             return null;
         // A line already read: the same affix and values (OCR reads a line's text a little differently each time), or,

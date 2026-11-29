@@ -96,6 +96,13 @@ public sealed record ItemTooltip
     /// <summary>A set charm's set, from the set's name line in its body ("Flesh of Abaddon (5/5)"): plain text, read even when the stylised name isn't.</summary>
     public string? Set { get; init; }
 
+    /// <summary>A seal's charm slots, from its "Unlocks 5 Charm Slots" line; null when the tooltip has none.</summary>
+    public int? CharmSlots => Lines.Select(l => CharmSlotsLine.Match(l.Text)).FirstOrDefault(m => m.Success) is { } m
+        ? int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : null;
+
+    private static readonly System.Text.RegularExpressions.Regex CharmSlotsLine =
+        new(@"Unlocks\s+(\d+)\s+Charm\s+Slots?", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+
     /// <summary>"Account Bound" in the footer: the item can't be traded.</summary>
     public bool AccountBound { get; init; }
 

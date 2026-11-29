@@ -685,6 +685,13 @@ public sealed partial class OverlayWindow : Window
 
         if (fit.SameUnique == false && !OtherCharm(fit))
             panel.Children.Add(ItemCard.Line(new CardLine("✗", ItemCard.Bad, $"A different item: the build uses {fit.PlannedName}", ItemCard.Bad)));
+        // A seal: its charm slots against the build's seal's, from the season data (revision 8 on).
+        if (fit.Planned.Slot == 20 && _catalog?.Items.GetValueOrDefault(fit.Planned.ItemKey) is { CharmSlots: > 0 and var want })
+            panel.Children.Add(ItemCard.Line(item.CharmSlots is not { } have
+                ? new CardLine("◆", ItemCard.Bullet, $"{fit.PlannedName} unlocks {want} charm slots")
+                : have < want
+                    ? new CardLine("✗", ItemCard.Bad, $"Unlocks {have} charm slots; {fit.PlannedName} unlocks {want}", ItemCard.Bad)
+                    : new CardLine("✓", ItemCard.Good, $"Unlocks {have} charm slots, as many as {fit.PlannedName}")));
         foreach (var entry in fit.Found)
             panel.Children.Add(ItemCard.Line(new CardLine("✓", ItemCard.Good, Planned(fit, entry))));
         foreach (var entry in fit.Missing)

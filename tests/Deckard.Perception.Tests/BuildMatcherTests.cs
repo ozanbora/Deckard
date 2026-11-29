@@ -106,13 +106,13 @@ public class BuildMatcherTests
                 "Charm_Set_A_02": { "name": "Phoba's Hand", "type": "Charm", "set": "Phoba of the Nameless" },
                 "Charm_Set_A_03": { "name": "Berú's Heart", "type": "Charm", "set": "Phoba of the Nameless" },
                 "Charm_Set_B_01": { "name": "Linta of Abaddon's Flesh", "type": "Charm", "set": "Abaddon's Flesh" },
-                "Seal_01": { "name": "Seal of the Diamond Mind", "type": "Seal", "magicType": 4, "setDiscount": 1 }
+                "Seal_01": { "name": "Seal of the Diamond Mind", "type": "Seal", "magicType": 4, "setDiscount": 1, "charmSlots": 6 }
               }
             }
             """)));
         var plan = Plan(new PlannedItem(20, "Seal_01", [], [], []),
             new PlannedItem(21, "Charm_Set_A_01", [], [], []), new PlannedItem(22, "Charm_Set_A_02", [], [], []));
-        const string uses = "Phoba of the Nameless (2 planned, for its 3-piece bonus with Seal of the Diamond Mind)";
+        const string uses = "Phoba of the Nameless (2 planned, for its 3-piece bonus with Seal of the Diamond Mind); 2 charms planned for Seal of the Diamond Mind's 6 slots";
 
         // The build's own charm, read with the game's stylised capitals split apart: compared against itself, kept.
         var own = BuildMatcher.CompareListed("Charm", "PH OBA'S HAND", null, [], plan, catalog);
@@ -136,7 +136,7 @@ public class BuildMatcherTests
         // Three planned pieces: the seal lets 2 reach the top (3-piece) bonus, so wear 2.
         var three = Plan(new PlannedItem(20, "Seal_01", [], [], []), new PlannedItem(21, "Charm_Set_A_01", [], [], []),
             new PlannedItem(22, "Charm_Set_A_02", [], [], []), new PlannedItem(23, "Charm_Set_A_03", [], [], []));
-        Assert.EndsWith("it uses Phoba of the Nameless (3 planned, wear 2 for its 3-piece bonus with Seal of the Diamond Mind).",
+        Assert.EndsWith("it uses Phoba of the Nameless (3 planned, wear 2 for its 3-piece bonus with Seal of the Diamond Mind); 3 charms planned for Seal of the Diamond Mind's 6 slots.",
             BuildMatcher.CompareListed("Charm", "Phoba's Eye", null, [], three, catalog)?.SetNote);
 
         // A name that didn't read, the set read from the body: maybe a planned piece, so no verdict, only the set.

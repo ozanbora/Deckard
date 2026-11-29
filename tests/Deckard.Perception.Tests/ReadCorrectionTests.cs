@@ -119,6 +119,10 @@ public class ReadCorrectionTests
 
         // The name lost to the game's rune glyphs ("Technique G"): the set still reads.
         Assert.Equal("Dark Pact", Parse("PACT G", "Set Charm", "820 Item Power", "+213 Willpower", "Dark Pact (0/2)", "(2) Set:").Set);
+        // A seal's charm slots, from its own line; a charm has none.
+        Assert.Equal(5, Parse("VIGOROUS HORADRIC SEAL", "Legendary Horadric Seal", "850 Item Power", "Unlocks 5 Charm Slots", "+213 Willpower").CharmSlots);
+        Assert.Null(charm.CharmSlots);
+
         // In a comparison, below the worn item's lost properties.
         Assert.Equal("Dark Pact", Parse("PACT G", "Set Charm", "820 Item Power", "+213 Willpower", "Properties lost when equipped:",
             "+7% Gold Drop Rate", "Dark Pact (0/2)", "(2) Set:").Set);

@@ -130,6 +130,9 @@ public static class BuildMatcher
             var tier = wear < top.Required ? $"its {top.Required}-piece bonus with {seal!.Name}" : $"its {top.Required}-piece bonus";
             return wear < g.Count() ? $"{g.Key} ({g.Count()} planned, wear {wear} for {tier})" : $"{g.Key} ({g.Count()} planned, for {tier})";
         }));
+        // The planned seal's charm slots (slot 20 is the seal, 21 and up the charms): a plan can need a better seal than the player's.
+        if (variant.Items.GetValueOrDefault(20) is { } plannedSeal && catalog.Items.GetValueOrDefault(plannedSeal.ItemKey) is { CharmSlots: > 0 } sealInfo)
+            uses += $"; {variant.Items.Keys.Count(s => s > 20)} charms planned for {sealInfo.Name}'s {sealInfo.CharmSlots} slots";
         var known = catalog.Items.Values.FirstOrDefault(i => i.Set is not null && SameName(i.Name, name))?.Set;
         var own = known ?? readSet;
         var pieces = planned.Where(i => i.Set == own).Select(i => i.Name).Distinct().ToList();

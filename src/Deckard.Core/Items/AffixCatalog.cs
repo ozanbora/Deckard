@@ -59,7 +59,7 @@ public sealed class AffixCatalog
     /// The data revision of optional additions this code shows: a file below it still loads, but lacks text this version
     /// would show, so the data root's season data should be produced again.
     /// </summary>
-    public const int ExpectedDataRevision = 7;
+    public const int ExpectedDataRevision = 8;
 
     public const string FileName = "affix-templates.json";
 
@@ -320,8 +320,9 @@ public sealed record AffixText(IReadOnlyList<string> Lines, IReadOnlyList<double
 /// <param name="Set">A set charm's set, as the set bonus entries name it; null otherwise and in older files.</param>
 /// <param name="MagicType">The item's own rarity: 1 legendary, 2 unique, 3 set, 4 mythic; 0 otherwise and in older files.</param>
 /// <param name="SetDiscount">How many fewer charms set bonuses take with this item (a seal's power; never below 2 charms).</param>
+/// <param name="CharmSlots">The charm slots a seal unlocks ("Unlocks 5 Charm Slots"); 0 for other items and in data before revision 8.</param>
 public sealed record ItemInfo(string Name, string Type, long Icon = 0, bool TwoHanded = false, bool Unique = false, string? Set = null, int MagicType = 0,
-    int SetDiscount = 0);
+    int SetDiscount = 0, int CharmSlots = 0);
 
 /// <summary>A seasonal socketable, e.g. a soul splinter: its name, icon and what it does.</summary>
 /// <param name="Lines">Its tooltip lines: its own bonus, then its effect per slot ("Jewelry: …"). Empty in older files.</param>

@@ -22,7 +22,8 @@ public sealed record ItemComparison(
     /// <summary>For a set charm read in game: its set against the sets the build uses, e.g. "Abaddon's Flesh isn't a set this build uses; it uses Phoba of the Nameless (2 pieces)."</summary>
     public string? SetNote { get; init; }
 
-    private string Kind => Set is null ? "unique" : "set charm";
+    // Slot 20 is the talisman's seal, 21 and up its charms (see PlannedItem).
+    private string Kind => Set is not null ? "set charm" : Planned.Slot == 20 ? "seal" : Planned.Slot > 20 ? "charm" : "unique";
 
     /// <summary>
     /// What to do with the item, in a word and a reason. The Occultist can re-roll one affix (enchanting) and imprint an
@@ -157,8 +158,9 @@ public static class BuildMatcher
         var info = catalog.Items[planned.ItemKey];
         var plannedName = info.Name;
 
-        // Uniques, runewords and set charms are told by their name; a set charm's affixes come from pools our data lacks.
-        if (info.Set is not null || planned.ItemKey.Contains("_Unique_", StringComparison.Ordinal) || planned.ItemKey.StartsWith("Runeword_", StringComparison.Ordinal))
+        // Uniques, mythics (a mythic seal's key has no "_Unique_"), runewords and set charms are told by their name; a set
+        // charm's affixes come from pools our data lacks.
+        if (info.Set is not null || info.MagicType is 2 or 4 || planned.ItemKey.Contains("_Unique_", StringComparison.Ordinal) || planned.ItemKey.StartsWith("Runeword_", StringComparison.Ordinal))
         {
             var same = SameName(name, plannedName);
             // With no planned affix our data knows, the name is all there is to compare.

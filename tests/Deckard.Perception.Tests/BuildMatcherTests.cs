@@ -106,7 +106,7 @@ public class BuildMatcherTests
                 "Charm_Set_A_02": { "name": "Phoba's Hand", "type": "Charm", "set": "Phoba of the Nameless" },
                 "Charm_Set_A_03": { "name": "Berú's Heart", "type": "Charm", "set": "Phoba of the Nameless" },
                 "Charm_Set_B_01": { "name": "Linta of Abaddon's Flesh", "type": "Charm", "set": "Abaddon's Flesh" },
-                "Seal_01": { "name": "Seal of the Diamond Mind", "type": "Seal", "setDiscount": 1 }
+                "Seal_01": { "name": "Seal of the Diamond Mind", "type": "Seal", "magicType": 4, "setDiscount": 1 }
               }
             }
             """)));
@@ -138,6 +138,11 @@ public class BuildMatcherTests
             new PlannedItem(22, "Charm_Set_A_02", [], [], []), new PlannedItem(23, "Charm_Set_A_03", [], [], []));
         Assert.EndsWith("it uses Phoba of the Nameless (3 planned, wear 2 for its 3-piece bonus with Seal of the Diamond Mind).",
             BuildMatcher.CompareListed("Charm", "Phoba's Eye", null, [], three, catalog)?.SetNote);
+
+        // A mythic seal is told by its name too: another seal can't be enchanted into it.
+        var seal = BuildMatcher.CompareListed("Seal", "Vigorous Horadric Seal", null, [], plan, catalog);
+        Assert.Equal((ItemVerdict.Salvage, "Not Seal of the Diamond Mind, the build's seal for this slot."), seal?.Verdict);
+        Assert.Equal(ItemVerdict.Keep, BuildMatcher.CompareListed("Seal", "SEAL OF THE DIAMOND MIND", null, [], plan, catalog)?.Verdict?.Verdict);
     }
 
     [Fact]

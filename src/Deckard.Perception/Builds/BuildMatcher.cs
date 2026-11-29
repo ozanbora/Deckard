@@ -110,11 +110,16 @@ public static class BuildMatcher
         var seal = planned.FirstOrDefault(i => i.SetDiscount > 0);
         var uses = string.Join(", ", planned.Where(i => i.Set is not null).GroupBy(i => i.Set!).Select(g =>
         {
-            // The pieces the set's top bonus within the plan takes, fewer with the seal's discount (never below 2), as the game counts them.
-            var top = catalog.Entries.Where(e => e.Kind == AffixKind.SetBonus && e.Name == g.Key && e.Required <= g.Count())
-                .Select(e => e.Required).DefaultIfEmpty(g.Count()).Max();
-            var wear = seal is null || top <= 2 ? top : Math.Max(2, top - seal.SetDiscount);
-            return wear < g.Count() ? $"{g.Key} ({g.Count()} planned, wear {wear}{(seal is null ? "" : $" with {seal.Name}")})" : $"{g.Key} ({g.Count()} planned)";
+            // Each bonus takes fewer pieces with the seal's discount (never below 2), as the game counts them; the top
+            // bonus the planned pieces reach that way is how many to wear.
+            int Needed(int required) => seal is null || required <= 2 ? required : Math.Max(2, required - seal.SetDiscount);
+            var top = catalog.Entries.Where(e => e.Kind == AffixKind.SetBonus && e.Name == g.Key && Needed(e.Required) <= g.Count())
+                .MaxBy(e => e.Required);
+            if (top is null)
+                return $"{g.Key} ({g.Count()} planned)";
+            var wear = Needed(top.Required);
+            var tier = wear < top.Required ? $"its {top.Required}-piece bonus with {seal!.Name}" : $"its {top.Required}-piece bonus";
+            return wear < g.Count() ? $"{g.Key} ({g.Count()} planned, wear {wear} for {tier})" : $"{g.Key} ({g.Count()} planned, for {tier})";
         }));
         var own = catalog.Items.Values.FirstOrDefault(i => i.Set is not null && SameName(i.Name, name))?.Set;
         var pieces = planned.Where(i => i.Set == own).Select(i => i.Name).Distinct().ToList();

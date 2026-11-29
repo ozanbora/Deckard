@@ -112,7 +112,7 @@ public class BuildMatcherTests
             """)));
         var plan = Plan(new PlannedItem(20, "Seal_01", [], [], []),
             new PlannedItem(21, "Charm_Set_A_01", [], [], []), new PlannedItem(22, "Charm_Set_A_02", [], [], []));
-        const string uses = "Phoba of the Nameless (2 planned)";
+        const string uses = "Phoba of the Nameless (2 planned, for its 3-piece bonus with Seal of the Diamond Mind)";
 
         // The build's own charm, read with the game's stylised capitals split apart: compared against itself, kept.
         var own = BuildMatcher.CompareListed("Charm", "PH OBA'S HAND", null, [], plan, catalog);
@@ -133,10 +133,10 @@ public class BuildMatcherTests
         Assert.Equal(1.0, own?.Score);
         Assert.StartsWith("Phoba's Hand, the build's set charm. ", own?.Verdict?.Reason);
 
-        // Three planned pieces for a 3-piece bonus: the seal's discount means wearing 2.
+        // Three planned pieces: the seal lets 2 reach the top (3-piece) bonus, so wear 2.
         var three = Plan(new PlannedItem(20, "Seal_01", [], [], []), new PlannedItem(21, "Charm_Set_A_01", [], [], []),
             new PlannedItem(22, "Charm_Set_A_02", [], [], []), new PlannedItem(23, "Charm_Set_A_03", [], [], []));
-        Assert.EndsWith("it uses Phoba of the Nameless (3 planned, wear 2 with Seal of the Diamond Mind).",
+        Assert.EndsWith("it uses Phoba of the Nameless (3 planned, wear 2 for its 3-piece bonus with Seal of the Diamond Mind).",
             BuildMatcher.CompareListed("Charm", "Phoba's Eye", null, [], three, catalog)?.SetNote);
     }
 

@@ -126,7 +126,10 @@ public class WrappedTooltipTests
         Assert.Equal(["Strength", "LifeOnKill", "Life"], merged?.Lines.Select(l => l.Matches[0].Entry.Keys[0]));
 
         // At the bottom only the footer is left: in the same place it's the rest, adding its footer but not its lines.
-        var bottom = Parse(["Lint osh Scroll Up", "Requires Level 60", "Account Bound"]) with { Bounds = merged!.Bounds };
+        var setBonus = new Deckard.Core.Items.AffixEntry { Kind = Deckard.Core.Items.AffixKind.SetBonus, Keys = ["Set3"], Ids = [77], Lines = ["Demonform increases your damage"] };
+        var bottom = Parse(["Lint osh Scroll Up", "Requires Level 60", "Account Bound"]) is var b
+            ? b with { Bounds = merged!.Bounds, Lines = [.. b.Lines, new TooltipLine(setBonus.Lines[0], default, [new(setBonus, 0, [])])] } // a set's bonus, matched: not the item's affix
+            : null!;
         var whole = ItemTooltip.MergeScrolled(merged, bottom);
         Assert.Equal("Leoric's Crown", whole?.Name);
         Assert.True(whole?.AccountBound);

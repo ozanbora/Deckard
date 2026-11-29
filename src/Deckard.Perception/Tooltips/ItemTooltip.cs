@@ -132,7 +132,8 @@ public sealed record ItemTooltip
             && Affixes(later).Intersect(Affixes(earlier)).Count() >= 2;
         // Scrolled to the bottom: no name, item power or affix left in view, only the set and footer. In the same place
         // on screen and the same worn state it's the rest of the tooltip; its lines, the set's bonus text, aren't the item's.
-        var tail = later.TypeLine is null && later.ItemPower is null && !Affixes(later).Any() && later.IsEquipped == earlier.IsEquipped
+        var tail = later.TypeLine is null && later.ItemPower is null && later.IsEquipped == earlier.IsEquipped
+            && !later.Lines.Any(l => l.IsMatched && l.Matches[0].Entry.Kind != Deckard.Core.Items.AffixKind.SetBonus) // a set's bonus isn't the item's
             && Math.Abs(later.Bounds.X - earlier.Bounds.X) <= earlier.Bounds.Width / 20 && Math.Abs(later.Bounds.Width - earlier.Bounds.Width) <= earlier.Bounds.Width / 20;
         if (tail && !sameHeader && !headless)
             return earlier with

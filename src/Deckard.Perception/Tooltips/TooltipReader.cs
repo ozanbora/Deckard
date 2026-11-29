@@ -104,7 +104,9 @@ public sealed class TooltipReader(TooltipLocator locator, Func<TextRecognizer> c
     /// </summary>
     private async Task<ItemTooltip> ReadCharmBannerAsync(Frame frame, PixelRect bounds, ItemTooltip tooltip, TextRecognizer ocr)
     {
-        if (tooltip.IsEquipped || tooltip.Compared || tooltip.ItemType?.Contains("Charm", StringComparison.OrdinalIgnoreCase) != true)
+        // A charm, or a tooltip scrolled past its header (its type gone): the tail of a worn charm keeps the banner above.
+        if (tooltip.IsEquipped || tooltip.Compared
+            || tooltip.TypeLine is not null && tooltip.ItemType?.Contains("Charm", StringComparison.OrdinalIgnoreCase) != true)
             return tooltip;
         var height = (int)(frame.Height * CharmBannerRatio);
         var strip = new PixelRect(bounds.X, bounds.Y - height, bounds.Width, height).Intersect(new PixelRect(0, 0, frame.Width, frame.Height));

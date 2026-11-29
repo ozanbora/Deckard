@@ -461,8 +461,11 @@ public sealed partial class OverlayWindow : Window
         if (item.RequiredLevel is { } level) info.Add($"Requires Level {level}");
         if (item.AccountBound) info.Add("Account bound"); // up here: why there's no trade row, without scrolling the card
         if (item.DamagePerSecond is { } dps) info.Add($"{dps:N0} DPS");
+        // A set charm's stylised name often misreads ("Mastery G"); when it names no charm but its set read, say the set.
+        var title = item.Set is { } set && _catalog is { } data && !data.Items.Values.Any(i => i.Set is not null && BuildMatcher.SameName(i.Name, item.Name))
+            ? $"{set} set charm" : item.Name ?? "(name not read)";
         return ItemCard.Build(
-            item.Name ?? "(name not read)", item.Rarity, item.TypeLine ?? item.Rarity ?? "",
+            title, item.Rarity, item.TypeLine ?? item.Rarity ?? "",
             info.Count > 0 ? string.Join(" · ", info) : null, affixes, powers, item.EmptySockets,
             Footer(item, fit), CloseCard,
             // The item power corrects on a click on its line too.

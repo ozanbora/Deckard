@@ -147,7 +147,7 @@ public static class BuildMatcher
     /// <summary>
     /// Names compared as the game's stylised capitals read: ignoring case, spaces and accents ("Ph Oba", "Berú").
     /// </summary>
-    private static bool SameName(string? a, string? b) => a is not null && b is not null && Fold(a) == Fold(b);
+    public static bool SameName(string? a, string? b) => a is not null && b is not null && Fold(a) == Fold(b);
 
     private static string Fold(string s) => string.Concat(s.Normalize(System.Text.NormalizationForm.FormD)
         .Where(char.IsLetterOrDigit).Select(char.ToLowerInvariant));

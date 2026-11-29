@@ -335,7 +335,7 @@ public sealed partial class TooltipParser(AffixCatalog catalog)
                     && Continues(body[i].Text))
                     result[^1] = previous with { Text = previous.Text + " " + body[i].Text, Bounds = previous.Bounds.Union(body[i].Bounds) };
                 else
-                    result.Add(new TooltipLine(body[i].Text, body[i].Bounds, []));
+                    result.Add(new TooltipLine(WithoutIcon(body[i].Text), body[i].Bounds, []));
                 i++;
             }
         }
@@ -425,6 +425,9 @@ public sealed partial class TooltipParser(AffixCatalog catalog)
             yield return roll;
     }
 
+    /// <summary>An unknown line as shown, without its affix icon read as a letter ("o +6.6% Crafting Material Drop Rate"): only before a value, so a sentence keeps its first word.</summary>
+    private static string WithoutIcon(string text) => LeadingIcon().Replace(text, "") is var stripped && stripped.Length > 0 && (stripped[0] == '+' || char.IsDigit(stripped[0])) ? stripped : text;
+
     private static bool IsTypeContinuation(string text) =>
         !ItemPowerLine().IsMatch(text) && !QualityLine().IsMatch(text) && !text.Any(char.IsDigit) && text.Split(' ').Length <= 2;
 
@@ -447,6 +450,7 @@ public sealed partial class TooltipParser(AffixCatalog catalog)
         // The header ends with rarity marker icons that OCR reads as "*" or similar.
         text = text.TrimEnd(' ', '*', '•', '@', '#', '.', ',');
         text = LetterZero().Replace(text, "O"); // OCR reads the header font's O as 0 ("Dire T0rment"); names have no digits
+        text = string.Join(" ", text.Split(' ', StringSplitOptions.RemoveEmptyEntries).Where(w => w.Any(char.IsLetter))); // "Vigorous $414 Horadric Seal"
         return text.Length == 0 ? text : CultureInfo.InvariantCulture.TextInfo.ToTitleCase(text.ToLowerInvariant()).Replace("'S ", "'s ");
     }
 

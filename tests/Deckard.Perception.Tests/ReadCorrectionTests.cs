@@ -119,6 +119,14 @@ public class ReadCorrectionTests
 
         // The name lost to the game's rune glyphs ("Technique G"): the set still reads.
         Assert.Equal("Dark Pact", Parse("PACT G", "Set Charm", "820 Item Power", "+213 Willpower", "Dark Pact (0/2)", "(2) Set:").Set);
+        // A name keeps only words: the header's ornament read as "$414" goes.
+        Assert.Equal("Vigorous Horadric Seal Of Swiftness",
+            Parse("VIGOROUS $414 HORADRIC SEAL OF SWIFTNESS", "Legendary Horadric Seal", "850 Item Power", "+213 Willpower").RawName);
+
+        // A line no template knows keeps its value, not its icon read as a letter.
+        Assert.Contains("+6.6% Crafting Material Drop Rate",
+            Parse("FER OF DARK PACT", "Set Charm", "820 Item Power", "o +6.6% Crafting Material Drop Rate", "+213 Willpower").Lines.Select(l => l.Text));
+
         // A seal's charm slots, from its own line; a charm has none.
         Assert.Equal(5, Parse("VIGOROUS HORADRIC SEAL", "Legendary Horadric Seal", "850 Item Power", "Unlocks 5 Charm Slots", "+213 Willpower").CharmSlots);
         Assert.Null(charm.CharmSlots);

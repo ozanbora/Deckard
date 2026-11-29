@@ -42,6 +42,7 @@ public sealed partial class InventoryView : UserControl
     private const double LeftHandX = 1.2, RightHandX = 6.4, HandY = 2.3;
     private const double DollWidth = 9.6, DollHeight = 10.45; // the bottom row's labels (4 lines: name and aspect) end at 10.4
     private const double NameWidthSmall = 1.8; // a 1-cell item's name (ring, amulet): the whole gap between its neighbours
+    private const double ChestNameWidth = 3;   // the chest's name and aspect: the gap between the hands, so it stays off the pants
 
     // A translucent gray marks empty slots on the surrounding panel.
     private static readonly SolidColorBrush SlotFill = new(Color.FromArgb(40, 128, 128, 128));
@@ -83,14 +84,14 @@ public sealed partial class InventoryView : UserControl
         Place(items.GetValueOrDefault(left), catalog, dx + LeftHandX, HandY, 2, 4);
         Place(items.GetValueOrDefault(right), catalog, dx + RightHandX, HandY, 2, 4);
         foreach (var (slot, x, y, w, h) in Doll)
-            Place(items.GetValueOrDefault(slot), catalog, dx + x, y, w, h);
+            Place(items.GetValueOrDefault(slot), catalog, dx + x, y, w, h, slot == 5 ? ChestNameWidth : null);
 
         _canvas.Width = (dx + (rightExtra != 0 ? RightHandX + 4.4 : DollWidth)) * (Cell + Gap);
         _canvas.Height = DollHeight * (Cell + Gap);
     }
 
     /// <summary>A slot at cell position (x, y), w by h cells: the item's icon, or a dim empty slot.</summary>
-    private void Place(PlannedItem? item, AffixCatalog catalog, double x, double y, int w, int h)
+    private void Place(PlannedItem? item, AffixCatalog catalog, double x, double y, int w, int h, double? nameCells = null)
     {
         var info = item is null ? null : catalog.Items.GetValueOrDefault(item.ItemKey);
         var slot = new Border
@@ -114,7 +115,7 @@ public sealed partial class InventoryView : UserControl
             }
             ToolTipService.SetToolTip(slot, PlannedItemTooltip.Create(item, info, catalog));
             // The item's name below it, in its rarity's colour, as the game's character screen labels slots.
-            var nameWidth = (w == 1 ? NameWidthSmall : w) * (Cell + Gap) - Gap;
+            var nameWidth = (nameCells ?? (w == 1 ? NameWidthSmall : w)) * (Cell + Gap) - Gap;
             var label = new TextBlock
             {
                 Width = nameWidth, MaxLines = 4, FontSize = 10, LineHeight = 12,

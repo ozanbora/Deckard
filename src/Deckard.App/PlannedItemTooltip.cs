@@ -28,9 +28,14 @@ internal static class PlannedItemTooltip
             : item.Affixes.Count + item.Tempered.Count > 0 ? "Rare" : "Common";
     }
 
-    /// <summary>The aspect the build imprints on the item, by name; null when it plans none the season's data knows.</summary>
+    /// <summary>
+    /// The aspect the build imprints on the item, by name; null when it plans none the season's data knows, or the item
+    /// isn't a legendary (uniques can't be imprinted, though planners can carry an aspect on them).
+    /// </summary>
     public static string? AspectName(PlannedItem item, AffixCatalog catalog) =>
-        item.Aspects.Select(a => catalog.FindById(a.Id)?.Name).FirstOrDefault(n => n is not null);
+        Rarity(item, catalog.Items.GetValueOrDefault(item.ItemKey), catalog) == "Legendary"
+            ? item.Aspects.Select(a => catalog.FindById(a.Id)?.Name).FirstOrDefault(n => n is not null)
+            : null;
 
     /// <param name="talisman">The build's seal and charms: with it, a set charm's card counts the set's pieces the build has.</param>
     public static ToolTip Create(PlannedItem item, ItemInfo? info, AffixCatalog catalog, IEnumerable<PlannedItem>? talisman = null)

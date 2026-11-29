@@ -130,14 +130,21 @@ public sealed record ItemTooltip
         // affixes, in the same worn state and with the item power, if still in view, the same, tie the reads.
         var headless = (later.ItemPower is null || later.ItemPower == earlier.ItemPower) && later.IsEquipped == earlier.IsEquipped
             && Affixes(later).Intersect(Affixes(earlier)).Count() >= 2;
-        // Scrolled to the bottom: no name, item power or affix left in view, only the set and footer. In the same place
-        // on screen and the same worn state it's the rest of the tooltip; its lines, the set's bonus text, aren't the item's.
-        var tail = later.TypeLine is null && later.ItemPower is null && later.IsEquipped == earlier.IsEquipped
-            && !later.Lines.Any(l => l.IsMatched && l.Matches[0].Entry.Kind != Deckard.Core.Items.AffixKind.SetBonus) // a set's bonus isn't the item's
+        // Scrolled further, the header is gone and as few as one affix is left in view, or none (the set and footer). In the
+        // same place on screen and the same worn state it's the rest of the tooltip. Only its affixes join: its other lines,
+        // read without the header, are the set's text and the scroll bar, not the item's.
+        var continued = later.TypeLine is null && later.ItemPower is null && later.IsEquipped == earlier.IsEquipped
             && Math.Abs(later.Bounds.X - earlier.Bounds.X) <= earlier.Bounds.Width / 20 && Math.Abs(later.Bounds.Width - earlier.Bounds.Width) <= earlier.Bounds.Width / 20;
-        if (tail && !sameHeader && !headless)
+        var known = Affixes(earlier).ToHashSet();
+        // An affix the card has, at another value ("+90 Strength" under "+125 Strength"), is another item's.
+        var knownKinds = earlier.Lines.Where(l => l.IsMatched).Select(l => l.Matches[0].Entry.Keys[0]).ToHashSet();
+        continued &= !later.Lines.Any(l => l.IsMatched && knownKinds.Contains(l.Matches[0].Entry.Keys[0])
+            && !known.Contains($"{l.Matches[0].Entry.Keys[0]}:{string.Join(",", l.Matches[0].Values)}"));
+        if (continued && !sameHeader && !headless)
             return earlier with
             {
+                Lines = [.. earlier.Lines, .. later.Lines.Where(l => l.IsMatched && l.Matches[0].Entry.Kind != Deckard.Core.Items.AffixKind.SetBonus
+                    && !known.Contains($"{l.Matches[0].Entry.Keys[0]}:{string.Join(",", l.Matches[0].Values)}"))],
                 AccountBound = earlier.AccountBound || later.AccountBound,
                 RequiredLevel = earlier.RequiredLevel ?? later.RequiredLevel,
                 Set = earlier.Set ?? later.Set,

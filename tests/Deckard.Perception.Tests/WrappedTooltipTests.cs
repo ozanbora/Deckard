@@ -134,6 +134,10 @@ public class WrappedTooltipTests
         Assert.Equal("Leoric's Crown", whole?.Name);
         Assert.True(whole?.AccountBound);
         Assert.Equal(3, whole?.Lines.Count);
+        // Midway only one affix is left in view: still the same tooltip, adding its new affix.
+        var midway = Parse(["Scroll Up", "+251 Life On Kill", "+11 All Stats"]) with { Bounds = merged.Bounds };
+        Assert.Equal(["Strength", "LifeOnKill", "Life", "X2_CoreStats_All"], ItemTooltip.MergeScrolled(merged, midway)?.Lines.Select(l => l.Matches[0].Entry.Keys[0]));
+
         // Somewhere else on screen it's another tooltip.
         Assert.Null(ItemTooltip.MergeScrolled(merged, bottom with { Bounds = merged.Bounds with { X = merged.Bounds.X + 300 } }));
     }

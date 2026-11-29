@@ -46,7 +46,8 @@ public sealed class TooltipReader(TooltipLocator locator, Func<TextRecognizer> c
             var lines = bounds.Select((b, i) => (IReadOnlyList<TextLine>)[.. read[i].Select(l => l with { Bounds = Unscale(l.Bounds, scales[i]).Offset(b.X, b.Y) })]).ToList();
             var tooltips = new List<ItemTooltip>();
             for (var i = 0; i < bounds.Count; i++)
-                tooltips.Add(MarkGreater(frame, await RereadNameAsync(frame, bounds[i], lines[i], parser.Parse(lines[i], bounds[i]), _recognizers[i])));
+                tooltips.Add(MarkGreater(frame, await ReadCharmBannerAsync(frame, bounds[i],
+                    await RereadNameAsync(frame, bounds[i], lines[i], parser.Parse(lines[i], bounds[i]), _recognizers[i]), _recognizers[i])));
             return MarkWorn(tooltips);
         }
         finally
@@ -92,6 +93,27 @@ public sealed class TooltipReader(TooltipLocator locator, Func<TextRecognizer> c
             return tooltip;
         var center = name.Bounds.Y + name.Bounds.Height / 2;
         return parser.Parse([.. lines.Where(l => l.Bounds.Y > center || l.Bounds.Bottom < center).Concat(row).OrderBy(l => l.Bounds.Y)], bounds);
+    }
+
+    /// <summary>How far above a charm's located box its "EQUIPPED" banner reaches, as a share of the frame's height (measured at 3440x1440: banner y 55-90 over a box from y 91).</summary>
+    private const double CharmBannerRatio = 0.04;
+
+    /// <summary>
+    /// A charm's "EQUIPPED" banner sits above its green frame, outside the box the locator finds (a seal's doesn't), so a
+    /// worn charm hovered on its own reads as not worn: the strip above is read on its own for it.
+    /// </summary>
+    private async Task<ItemTooltip> ReadCharmBannerAsync(Frame frame, PixelRect bounds, ItemTooltip tooltip, TextRecognizer ocr)
+    {
+        if (tooltip.IsEquipped || tooltip.Compared || tooltip.ItemType?.Contains("Charm", StringComparison.OrdinalIgnoreCase) != true)
+            return tooltip;
+        var height = (int)(frame.Height * CharmBannerRatio);
+        var strip = new PixelRect(bounds.X, bounds.Y - height, bounds.Width, height).Intersect(new PixelRect(0, 0, frame.Width, frame.Height));
+        if (strip.Height <= 0)
+            return tooltip;
+        using var crop = frame.Crop(strip);
+        using var image = ImageOps.PrepareForOcr(crop, 1);
+        var banner = (await ocr.RecognizeAsync(image)).Any(l => l.Text.Trim().Equals("EQUIPPED", StringComparison.OrdinalIgnoreCase));
+        return banner ? tooltip with { IsEquipped = true } : tooltip;
     }
 
     private static ItemTooltip MarkGreater(Frame frame, ItemTooltip t) => t with

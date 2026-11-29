@@ -70,7 +70,7 @@ internal static class TooltipCommand
     {
         var matched = t.Lines.Count(l => l.IsMatched);
         Console.WriteLine();
-        Console.WriteLine($"{file}  at ({t.Bounds.X},{t.Bounds.Y} {t.Bounds.Width}x{t.Bounds.Height})");
+        Console.WriteLine($"{file}  at ({t.Bounds.X},{t.Bounds.Y} {t.Bounds.Width}x{t.Bounds.Height}){(t.IsEquipped ? "  EQUIPPED" : "")}{(t.Set is { } set ? $"  set {set}" : "")}");
         var corrected = t.NameConfidence is { } c && t.RawName != t.Name ? $"   (read as \"{t.RawName}\", {c:P0} match)" : "";
         Console.WriteLine($"  {t.Name ?? "(name not read)"}{corrected}");
         if (t.NamedPower is { } power)

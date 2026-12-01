@@ -2,6 +2,11 @@
 
 What changed in each release, for players (also posted on Patreon). Newest first.
 
+## 1.0.4
+
+- **Build import:** maxroll builds load again. Maxroll changed how its planners store skill points and paragon
+  boards, and newer builds failed to import.
+
 ## 1.0.3
 
 - **Items tab:** each legendary slot shows the aspect to imprint under its name, and the to-do list says which aspect

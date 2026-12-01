@@ -117,6 +117,22 @@ public class BuildPlanTests
         Assert.Null(endgame.Mercenaries); // none in the profile
     }
 
+    [Fact]
+    public void Parses_NewerPlannerSteps()
+    {
+        // Newer maxroll planners keep a skill step as the node ids in the order points were spent, one entry per point,
+        var data = new { profiles = new[] { new { name = "Endgame", @class = 6, items = new Dictionary<string, int>(),
+            skillTree = new { steps = new[] { new { name = "Endgame", data = new[] { 295, 295, 295, 657, 73 } } } },
+            // and a paragon step as its boards beside the order they were filled
+            paragon = new { steps = new[] { new { name = "G50", data = new { boards = new[] { new { id = "Paragon_Spirit_0", nodes = new Dictionary<string, int> { ["10"] = 1 } } }, order = Array.Empty<int>() } } } } } } };
+        var plan = BuildPlanLoader.Parse(JsonSerializer.Serialize(new { id = "a52saq03", data = JsonSerializer.Serialize(new { items = new { }, data.profiles }) }));
+
+        Assert.Equal(new Dictionary<int, int> { [295] = 3, [657] = 1, [73] = 1 }, Assert.Single(plan.Variants[0].SkillSteps).RanksByNode);
+        var board = Assert.Single(Assert.Single(plan.Variants[0].ParagonSteps).Boards);
+        Assert.Equal("Paragon_Spirit_0", board.Id);
+        Assert.Equal(new HashSet<int> { 10 }, board.Nodes);
+    }
+
     [Theory]
     [InlineData(0, 0, 0, 10, 0)]     // top gate of the start board
     [InlineData(1, 0, 0, 20, 10)]    // a quarter turn clockwise puts the top gate on the right

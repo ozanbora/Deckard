@@ -133,13 +133,13 @@ public static partial class BuildPlanLoader
             var steps = v.TryGetProperty("skillTree", out var tree) && tree.TryGetProperty("steps", out var s)
                 ? s.EnumerateArray().Select(step => new SkillStep(
                     step.GetProperty("name").GetString() ?? "",
-                    step.GetProperty("data").EnumerateObject().Where(n => n.Value.GetInt32() > 0).ToDictionary(n => int.Parse(n.Name), n => n.Value.GetInt32()))).ToList()
+                    StepPoints(step.GetProperty("data")))).ToList()
                 : [];
             var notes = v.TryGetProperty("widgetNotes", out var wn) && wn.TryGetProperty("skills", out var sn) ? NoteText(sn) : "";
             var paragon = v.TryGetProperty("paragon", out var pg) && pg.TryGetProperty("steps", out var ps)
                 ? ps.EnumerateArray().Select(step => new ParagonStep(
                     step.GetProperty("name").GetString() ?? "",
-                    [.. step.GetProperty("data").EnumerateArray().Select(Board)])).ToList()
+                    [.. StepBoards(step.GetProperty("data")).EnumerateArray().Select(Board)])).ToList()
                 : [];
 
             variants.Add(new BuildVariant(
@@ -167,6 +167,14 @@ public static partial class BuildPlanLoader
             variants,
             Math.Clamp(active, 0, Math.Max(0, variants.Count - 1)));
     }
+
+    /// <summary>A skill step's points by node: an object of "node": points, or (newer planners) an array of node ids, one per point spent.</summary>
+    private static Dictionary<int, int> StepPoints(JsonElement data) => data.ValueKind == JsonValueKind.Array
+        ? data.EnumerateArray().GroupBy(n => n.GetInt32()).ToDictionary(g => g.Key, g => g.Count())
+        : data.EnumerateObject().Where(n => n.Value.GetInt32() > 0).ToDictionary(n => int.Parse(n.Name), n => n.Value.GetInt32());
+
+    /// <summary>A paragon step's boards: the array itself, or (newer planners) under "boards" beside the order they were filled.</summary>
+    private static JsonElement StepBoards(JsonElement data) => data.ValueKind == JsonValueKind.Object ? data.GetProperty("boards") : data;
 
     private static PlacedBoard Board(JsonElement b)
     {
